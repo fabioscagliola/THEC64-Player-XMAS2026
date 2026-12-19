@@ -41,7 +41,7 @@
 2210   IF O$ = "5" THEN F = F * 2 : GOTO 2230
 2220   IF O$ = "6" THEN F = F * 4 : GOTO 2230
 2230   F(I) = F
-2240   FH = F(I) / 256
+2240   FH = INT(F(I) / 256)
 2250   FL = F(I) - 256 * FH
 2260   POKE S + 7 * I, FL
 2270   POKE S + 7 * I + 1, FH
