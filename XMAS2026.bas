@@ -23,9 +23,10 @@
 2030 PRINT N$(0), N$(1), N$(2)
 2040 IF D = 0 THEN GOTO 3010
 2050 FOR I = 1 TO 2
-2060   IF N$(I) = "   " THEN F = F(I) : GOTO 2230
-2070   N$ = LEFT$(N$(I), 1)
-2080   IF N$ = "-" THEN F = 0 : GOTO 2230
+2060   N$ = LEFT$(N$(I), 1)
+2070   IF N$ = " " THEN GOTO 2290
+2080   POKE S + 7 * I + 4, W
+2085   IF N$ = "-" THEN GOTO 2290
 2090   IF N$ = "C" THEN FI = 0
 2100   IF N$ = "D" THEN FI = 2
 2110   IF N$ = "E" THEN FI = 4
