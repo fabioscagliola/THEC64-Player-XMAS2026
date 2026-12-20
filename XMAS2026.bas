@@ -1,3 +1,4 @@
+1000 REM INITIALIZE THE SID
 1010 S = 54272
 1020 FOR I = 0 TO 24
 1030   POKE S + I, 0
@@ -9,89 +10,112 @@
 1090   POKE S + 6 + 7 * I, SUS * 16 + R
 1100 NEXT
 1110 W = 16
-1120 DIM FT(11)
-1130 FOR I = 0 TO 11
-1140   READ FT(I)
-1150 NEXT
-1160 PRINT CHR$(147)
-1170 FOR I = 0 TO 24
-1180   PRINT
-1190 NEXT
-1200 TP = 18
 
-2010 DIM N$(2), F(2)
-2015 T = TI
-2020 READ D, N$(0), N$(1), N$(2)
-2030 PRINT N$(0), N$(1), N$(2)
-2040 IF D = 0 THEN GOTO 3010
-2050 FOR I = 1 TO 2
-2060   N$ = LEFT$(N$(I), 1)
-2070   IF N$ = " " THEN GOTO 2290
-2080   POKE S + 7 * I + 4, W
-2085   IF N$ = "-" THEN GOTO 2290
-2090   IF N$ = "C" THEN FI = 0
-2100   IF N$ = "D" THEN FI = 2
-2110   IF N$ = "E" THEN FI = 4
-2120   IF N$ = "F" THEN FI = 5
-2130   IF N$ = "G" THEN FI = 7
-2140   IF N$ = "A" THEN FI = 9
-2150   IF N$ = "B" THEN FI = 11
-2160   IF MID$(N$(I), 2, 1) = "#" THEN FI = FI + 1
-2170   F = FT(FI)
-2180   O$ = RIGHT$(N$(I), 1)
-2190   IF O$ = "2" THEN F = F / 4 : GOTO 2230
-2200   IF O$ = "3" THEN F = F / 2 : GOTO 2230
-2210   IF O$ = "5" THEN F = F * 2 : GOTO 2230
-2220   IF O$ = "6" THEN F = F * 4 : GOTO 2230
-2230   F(I) = F
-2240   FH = INT(F(I) / 256)
-2250   FL = F(I) - 256 * FH
-2260   POKE S + 7 * I, FL
-2270   POKE S + 7 * I + 1, FH
-2280   POKE S + 7 * I + 4, W + 1
-2290 NEXT
-2300 T = T + TP
-2310 IF TI < T THEN 2310
-2320 GOTO 2020
+1120 REM READ THE BASE FREQUENCIES
+1130 DIM FT(11)
+1140 FOR I = 0 TO 11
+1150   READ FT(I)
+1160 NEXT
 
+1170 REM SET THE TEMPO
+1180 TP = 16
+
+1190 REM PRECOMPUTE THE FREQUENCIES
+1200 DIM NT(7), FH(60), FL(60)
+1210 FOR I = 1 TO 7 : READ NT(I) : NEXT
+1220 PRINT CHR$(147)
+1230 PRINT "PRECOMPUTING FREQUENCIES.."
+1240 FOR O = 2 TO 6
+1250   PRINT "OCTAVE";O
+1260   FOR I = 0 TO 11
+1270     P = 12 * (O - 2) + I + 1
+1280     F = INT(FT(I) * 2 ^ (O - 4))
+1290     FH(P) = INT(F / 256)
+1300     FL(P) = F - 256 * FH(P)
+1310   NEXT
+1320 NEXT
+
+1330 REM SET THE VOICE ADDRESSES
+1340 VA = S : VB = S + 7 : VC = S + 14
+
+1400 PRINT CHR$(147)
+1410 PRINT "XMAS 2026"
+1420 PRINT
+1430 PRINT "LAURA AND FABIO WISH YOU"
+1440 PRINT "HAPPY WINTER HOLIDAYS"
+1450 PRINT
+1460 PRINT "LET IT SNOW! LET IT SNOW! LET IT SNOW!"
+1470 PRINT "BY JULE STYNE AND SAMMY CAHN"
+
+2000 REM **** MAIN LOOP ****
+
+2010 DIM N$(2), P(2)
+2020 T = -1
+
+2030 REM READ THE SCORE
+2040 READ D, N$(0), N$(1), N$(2)
+
+2060 REM DECODE THE NOTES
+2070 FOR I = 0 TO 2
+2080   N$ = N$(I)
+2090   C = ASC(N$)
+2100   IF C = 32 THEN P(I) = -1 : GOTO 2150 : REM HOLD
+2110   IF C = 45 THEN P(I) = 0 : GOTO 2150 : REM REST
+2120   P = NT(C - 64) + 12 * (VAL(RIGHT$(N$, 1)) - 2) + 1
+2130   IF MID$(N$, 2, 1) = "#" THEN P = P + 1
+2140   P(I) = P
+2150 NEXT
+
+2160 REM HOLD THE NOTE
+2170 IF T < 0 THEN T = TI
+2180 T = T + TP
+2190 IF TI < T THEN 2190
+2200 IF D = 0 THEN 3010
+
+2210 REM PLAY THE FIRST VOICE
+2220 IF P(0) < 0 THEN 2280
+2230 POKE VA + 4, W
+2240 IF P(0) = 0 THEN 2280
+2250 POKE VA, FL(P(0)) : POKE VA + 1, FH(P(0))
+2260 POKE VA + 4, W + 1
+
+2270 REM PLAY THE SECOND VOICE
+2280 IF P(1) < 0 THEN 2340
+2290 POKE VB + 4, W
+2300 IF P(1) = 0 THEN 2340
+2310 POKE VB, FL(P(1)) : POKE VB + 1, FH(P(1))
+2320 POKE VB + 4, W + 1
+
+2330 REM PLAY THE THIRD VOICE
+2340 IF P(2) < 0 THEN 2390
+2350 POKE VC + 4, W
+2360 IF P(2) = 0 THEN 2390
+2370 POKE VC, FL(P(2)) : POKE VC + 1, FH(P(2))
+2380 POKE VC + 4, W + 1
+
+2390 GOTO 2040
+
+3000 REM STOP THE MUSIC
 3010 FOR I = 0 TO 2
 3020   POKE S + 4 + 7 * I, W
 3030 NEXT
-3040 PRINT CHR$(147)
-3050 PRINT "XMAS 2026"
-3060 PRINT
-3070 PRINT "LAURA AND FABIO WISH YOU"
-3080 PRINT "HAPPY WINTER HOLIDAYS"
-3090 PRINT
-3100 PRINT "LET IT SNOW! LET IT SNOW! LET IT SNOW!"
-3110 PRINT "BY JULE STYNE AND SAMMY CAHN"
+3040 END
 
-8010 DATA 4291, 4547, 4817, 5103, 5407, 5728, 6069, 6430, 6812, 7217, 7647, 8101
+8000 REM **** DATA ****
 
-9011 DATA 4, "  ", "G 4", "E 5"
-9012 DATA 4, "  ", "F 4", "D 5"
-9013 DATA 4, "  ", "E 4", "C 5"
-9014 DATA 4, "  ", "   ", "   "
-9015 DATA 4, "  ", "E 4", "C 5"
-9016 DATA 4, "  ", "D 4", "A#4"
-9017 DATA 4, "  ", "C 4", "A 4"
-9018 DATA 4, "  ", "   ", "  "
+8100 REM BASE FREQUENCIES (OCTAVE 4)
+8110 DATA 4291, 4547, 4817, 5103, 5407, 5728, 6069, 6430, 6812, 7217, 7647, 8101
+8120 REM SEMITONE OFFSETS A TO G
+8130 DATA 9, 11, 0, 2, 4, 5, 7
 
-9021 DATA 4, "   ", "C 4", "A 4"
-9022 DATA 4, "   ", "A#3", "G 4"
-9023 DATA 4, "   ", "A 3", "F 4"
-9024 DATA 4, "   ", "   ", "   "
-9025 DATA 4, "   ", "C 3", "   "
-9026 DATA 4, "   ", "   ", "   "
-9027 DATA 4, "   ", "F 3", "   "
-9028 DATA 4, "   ", "   ", "   "
+9000 REM SCORE
 
-9031 DATA 4, "   ", "-  ", "C 4"
+9031 DATA 4, "   ", "   ", "C 4"
 9032 DATA 4, "   ", "   ", "C 4"
 9033 DATA 4, "   ", "A 3", "C 5"
 9034 DATA 4, "   ", "   ", "C 5"
 9035 DATA 4, "   ", "G 3", "A#4"
-9036 DATA 4, "   ", "   ", "  "
+9036 DATA 4, "   ", "   ", "   "
 9037 DATA 4, "   ", "F 3", "A 4"
 9038 DATA 4, "   ", "   ", "   "
 
@@ -140,14 +164,14 @@
 9087 DATA 4, "   ", "D 4", "   "
 9088 DATA 4, "   ", "   ", "   "
 
-9091 DATA 4, "  ", "G 4", "E 5"
-9092 DATA 4, "  ", "F 4", "D 5"
-9093 DATA 4, "  ", "E 4", "C 5"
-9094 DATA 4, "  ", "   ", "   "
-9095 DATA 4, "  ", "E 4", "C 5"
-9096 DATA 4, "  ", "D 4", "A#4"
-9097 DATA 4, "  ", "C 4", "A 4"
-9098 DATA 4, "  ", "   ", "  "
+9091 DATA 4, "   ", "G 4", "E 5"
+9092 DATA 4, "   ", "F 4", "D 5"
+9093 DATA 4, "   ", "E 4", "C 5"
+9094 DATA 4, "   ", "   ", "   "
+9095 DATA 4, "   ", "E 4", "C 5"
+9096 DATA 4, "   ", "D 4", "A#4"
+9097 DATA 4, "   ", "C 4", "A 4"
+9098 DATA 4, "   ", "   ", "   "
 
 9101 DATA 4, "   ", "C 4", "A 4"
 9102 DATA 4, "   ", "A#3", "G 4"
@@ -227,116 +251,80 @@
 9184 DATA 4, "   ", "   ", "   "
 9185 DATA 4, "   ", "G 3", "   "
 9186 DATA 4, "   ", "   ", "   "
-9187 DATA 4, "   ", "C 5", "   "
+9187 DATA 4, "   ", "C 3", "   "
 9188 DATA 4, "   ", "   ", "   "
 
-9191 DATA 0, "   ", "   ", "   "
-9192 DATA 4, "   ", "   ", "   "
-9193 DATA 4, "   ", "   ", "   "
-9194 DATA 4, "   ", "   ", "   "
-9195 DATA 4, "   ", "   ", "   "
+9191 DATA 4, "   ", "   ", "C 4"
+9192 DATA 4, "   ", "   ", "C 4"
+9193 DATA 4, "   ", "A 3", "C 5"
+9194 DATA 4, "   ", "   ", "C 5"
+9195 DATA 4, "   ", "G 3", "A#4"
 9196 DATA 4, "   ", "   ", "   "
-9197 DATA 4, "   ", "   ", "   "
+9197 DATA 4, "   ", "F 3", "A 4"
 9198 DATA 4, "   ", "   ", "   "
 
-9201 DATA 4, "   ", "   ", "   "
+9201 DATA 4, "   ", "E 3", "G 4"
 9202 DATA 4, "   ", "   ", "   "
-9203 DATA 4, "   ", "   ", "   "
+9203 DATA 4, "   ", "F 3", "F 4"
 9204 DATA 4, "   ", "   ", "   "
-9205 DATA 4, "   ", "   ", "   "
+9205 DATA 4, "   ", "A 3", "C 3"
 9206 DATA 4, "   ", "   ", "   "
-9207 DATA 4, "   ", "   ", "   "
+9207 DATA 4, "   ", "C 3", "   "
 9208 DATA 4, "   ", "   ", "   "
 
-9211 DATA 4, "   ", "   ", "   "
-9212 DATA 4, "   ", "   ", "   "
-9213 DATA 4, "   ", "   ", "   "
+9211 DATA 4, "   ", "A 3", "C 4"
+9212 DATA 4, "   ", "   ", "C 4"
+9213 DATA 4, "   ", "A 3", "G 4"
 9214 DATA 4, "   ", "   ", "   "
 9215 DATA 4, "   ", "   ", "   "
-9216 DATA 4, "   ", "   ", "   "
-9217 DATA 4, "   ", "   ", "   "
+9216 DATA 4, "   ", "   ", "F 4"
+9217 DATA 4, "   ", "G#3", "G 4"
 9218 DATA 4, "   ", "   ", "   "
 
 9221 DATA 4, "   ", "   ", "   "
-9222 DATA 4, "   ", "   ", "   "
-9223 DATA 4, "   ", "   ", "   "
+9222 DATA 4, "   ", "   ", "F 4"
+9223 DATA 4, "   ", "G 3", "E 4"
 9224 DATA 4, "   ", "   ", "   "
-9225 DATA 4, "   ", "   ", "   "
+9225 DATA 4, "   ", "A#3", "C 4"
 9226 DATA 4, "   ", "   ", "   "
-9227 DATA 4, "   ", "   ", "   "
+9227 DATA 4, "   ", "C 3", "   "
 9228 DATA 4, "   ", "   ", "   "
 
-9231 DATA 4, "   ", "   ", "   "
+9231 DATA 4, "   ", "-  ", "D 4"
 9232 DATA 4, "   ", "   ", "   "
-9233 DATA 4, "   ", "   ", "   "
-9234 DATA 4, "   ", "   ", "   "
-9235 DATA 4, "   ", "   ", "   "
+9233 DATA 4, "   ", "A#3", "D 5"
+9234 DATA 4, "   ", "   ", "D 5"
+9235 DATA 4, "   ", "A 3", "C 5"
 9236 DATA 4, "   ", "   ", "   "
-9237 DATA 4, "   ", "   ", "   "
+9237 DATA 4, "   ", "G 3", "A#4"
 9238 DATA 4, "   ", "   ", "   "
 
-9241 DATA 4, "   ", "   ", "   "
+9241 DATA 4, "   ", "F#3", "A 4"
 9242 DATA 4, "   ", "   ", "   "
-9243 DATA 4, "   ", "   ", "   "
+9243 DATA 4, "   ", "G 3", "G 4"
 9244 DATA 4, "   ", "   ", "   "
-9245 DATA 4, "   ", "   ", "   "
+9245 DATA 4, "   ", "A#3", "   "
 9246 DATA 4, "   ", "   ", "   "
-9247 DATA 4, "   ", "   ", "   "
+9247 DATA 4, "   ", "D 4", "   "
 9248 DATA 4, "   ", "   ", "   "
 
-9251 DATA 4, "   ", "   ", "   "
-9252 DATA 4, "   ", "   ", "   "
-9253 DATA 4, "   ", "   ", "   "
+9251 DATA 4, "   ", "G 4", "E 5"
+9252 DATA 4, "   ", "F 4", "D 5"
+9253 DATA 4, "   ", "E 4", "C 5"
 9254 DATA 4, "   ", "   ", "   "
-9255 DATA 4, "   ", "   ", "   "
-9256 DATA 4, "   ", "   ", "   "
-9257 DATA 4, "   ", "   ", "   "
+9255 DATA 4, "   ", "E 4", "C 5"
+9256 DATA 4, "   ", "D 4", "A#4"
+9257 DATA 4, "   ", "C 4", "A 4"
 9258 DATA 4, "   ", "   ", "   "
 
-9261 DATA 4, "   ", "   ", "   "
-9262 DATA 4, "   ", "   ", "   "
-9263 DATA 4, "   ", "   ", "   "
+9261 DATA 4, "   ", "C 4", "A 4"
+9262 DATA 4, "   ", "A#3", "G 4"
+9263 DATA 4, "   ", "A 3", "F 4"
 9264 DATA 4, "   ", "   ", "   "
-9265 DATA 4, "   ", "   ", "   "
+9265 DATA 4, "   ", "C 3", "   "
 9266 DATA 4, "   ", "   ", "   "
-9267 DATA 4, "   ", "   ", "   "
+9267 DATA 4, "   ", "F 3", "   "
 9268 DATA 4, "   ", "   ", "   "
-
-9271 DATA 4, "   ", "   ", "   "
-9272 DATA 4, "   ", "   ", "   "
-9273 DATA 4, "   ", "   ", "   "
-9274 DATA 4, "   ", "   ", "   "
-9275 DATA 4, "   ", "   ", "   "
-9276 DATA 4, "   ", "   ", "   "
-9277 DATA 4, "   ", "   ", "   "
-9278 DATA 4, "   ", "   ", "   "
-
-9281 DATA 4, "   ", "   ", "   "
-9282 DATA 4, "   ", "   ", "   "
-9283 DATA 4, "   ", "   ", "   "
-9284 DATA 4, "   ", "   ", "   "
-9285 DATA 4, "   ", "   ", "   "
-9286 DATA 4, "   ", "   ", "   "
-9287 DATA 4, "   ", "   ", "   "
-9288 DATA 4, "   ", "   ", "   "
-
-9291 DATA 4, "   ", "   ", "   "
-9292 DATA 4, "   ", "   ", "   "
-9293 DATA 4, "   ", "   ", "   "
-9294 DATA 4, "   ", "   ", "   "
-9295 DATA 4, "   ", "   ", "   "
-9296 DATA 4, "   ", "   ", "   "
-9297 DATA 4, "   ", "   ", "   "
-9298 DATA 4, "   ", "   ", "   "
-
-9301 DATA 4, "   ", "   ", "   "
-9302 DATA 4, "   ", "   ", "   "
-9303 DATA 4, "   ", "   ", "   "
-9304 DATA 4, "   ", "   ", "   "
-9305 DATA 4, "   ", "   ", "   "
-9306 DATA 4, "   ", "   ", "   "
-9307 DATA 4, "   ", "   ", "   "
-9308 DATA 4, "   ", "   ", "   "
 
 9999 DATA 0, "   ", "   ", "   "
 
