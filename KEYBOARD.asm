@@ -1,7 +1,7 @@
 ; Keyboard visualizer for XMAS2026.
 ; ACME syntax, plain binary at $C000.
 ; acme -f plain -o KEYBOARD.bin KEYBOARD.asm
-; Only the display and private RAM are changed. BASIC owns the SID and clock.
+; Uses sprites 0-7, screen RAM and $3e00-$3fff. BASIC owns SID and clock.
 * = $c000
     jmp draw
     jmp update
@@ -67,7 +67,7 @@ highlight:
     cmp #32
     bcs same
     tax
-    lda #2
+    lda #10
     jsr paint
 same:
     ldx voice
@@ -83,6 +83,44 @@ clear:
     jmp apply
 
 draw:
+    lda #0
+    sta $d015
+    sta $d01b
+    sta $d01d
+    ldx #0
+erase:
+    sta $3e00,x
+    sta $3f00,x
+    inx
+    bne erase
+
+; All eight sprites are in front of the white keys. The first
+; byte and (for pairs) the third byte of a raster row are keys.
+; 00 is transparent, 10 is individual black and 01 is shared red.
+    ldx #7
+sprites:
+    lda #0
+    sta $d027,x
+    txa
+    clc
+    adc #248
+    sta $07f8,x
+    txa
+    asl
+    tay
+    lda xpos,x
+    sta $d000,y
+    lda #154
+    sta $d001,y
+    dex
+    bpl sprites
+    lda #192
+    sta $d010
+    lda #255
+    sta $d01c
+    sta $d017
+    lda #10
+    sta $d025
     ldx #31
 drawkey:
     stx voice
@@ -90,6 +128,8 @@ drawkey:
     ldx voice
     dex
     bpl drawkey
+    lda #255
+    sta $d015
     rts
 
 idle:
@@ -99,59 +139,62 @@ idle:
     bcs skip
     tax
 natural:
-    ldy left,x
-    tya
-    and #1
-    bne white
-    lda #0
-    jmp paint
-white:
     lda #1
-
-; White keys start in odd columns. A black key occupies the top
-; three cells on either side of the gap between two white keys.
 paint:
     sta colour
-    ldy left,x
+    ldy location,x
     tya
     and #1
     beq black
-    lda #229
-    jsr half
-    lda #231
-    ldy right,x
-    jsr half
-skip:
-    rts
-black:
-    lda #225
-    jsr short
-    lda #97
-    ldy right,x
-    jmp short
 
-; Screen row 13. An offset of 120 skips the top three rows.
-half:
-    cpy #120
-    bcs short
-    pha
-    jsr short
-    pla
-short:
-    sta glyph
-    lda #3
+; White keys are six rows tall. Each starts at an odd column.
+    lda #6
     sta count
 cell:
-    lda glyph
+    lda #229
     sta $0608,y
+    lda #231
+    sta $0609,y
     lda colour
     sta $da08,y
+    sta $da09,y
     tya
     clc
     adc #40
     tay
     dec count
     bne cell
+skip:
+    rts
+
+; Even offsets select one of the two outer bytes of a sprite.
+; C4 and higher use the second page. Double 14 painted rows to 28 pixels.
+; The last seven rows stay transparent.
+black:
+    cpx #15
+    lda #62
+    adc #0
+    sta stripe+2
+    lda colour
+    cmp #10
+    beq red
+    lda #170
+    jmp fill
+red:
+    lda #85
+fill:
+    sta glyph
+    ldx #14
+row:
+    lda glyph
+stripe:
+    sta $3e00,y
+    tya
+    clc
+    adc #3
+    tay
+    dex
+    bne row
     rts
 
 voice:
@@ -169,14 +212,12 @@ active:
 previous:
     !byte 1,1,1
 
-; Offsets for the two halves of each key in ascending pitch order.
-left:
-    !byte 1,2,123,5,6,127,8,129
-    !byte 11,12,133,14,135,16,137,19
-    !byte 20,141,22,143,25,26,147,28
-    !byte 149,30,151,33,34,155,36,157
-right:
-    !byte 122,3,4,126,7,128,9,10
-    !byte 132,13,134,15,136,17,18,140
-    !byte 21,142,23,24,146,27,148,29
-    !byte 150,31,32,154,35,156,37,38
+
+; X positions 44,76,124,156,188,236,268,300. D010 supplies the MSBs.
+xpos:
+    !byte 44,76,124,156,188,236,12,44
+location:
+    !byte 1,0,3,5,64,7,66,9
+    !byte 11,128,13,130,15,192,17,19
+    !byte 0,21,2,23,25,64,27,66
+    !byte 29,128,31,33,192,35,194,37
